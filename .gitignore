@@ -1,0 +1,11 @@
+__pycache__/
+.venv/
+*.db
+# NEVER commit real financial data
+data/uploads/*
+!data/uploads/.gitkeep
+*.pdf
+*.png
+*.xlsx
+!tests/fixtures/*.csv
+.vscode/
