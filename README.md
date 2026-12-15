@@ -20,8 +20,8 @@ pip install -r requirements.txt && pytest -q
 - **Parsers are plugins** (`app/parsers/base.py`).
 
 ## Status
-Done: models, dedup, integrity checks, settlement matcher, bank classifier, API skeleton, CI.
-Next: Otsar / Poalim / Amex / Isracard / Cal parsers (Excel/CSV first, OCR fallback),
-upload + review endpoints, document matcher, reports.
+Done: models, dedup, integrity checks, settlement matcher, bank classifier, import pipeline
+(validate-then-write, auto-reconcile), generic CSV parser, `/accounts` and `/upload` API, CI.
+Next: institution parsers (Excel/CSV first, OCR fallback), review screen, document matcher, reports.
 
 **Never commit real statements.** Tests use synthetic numbers only.

@@ -82,3 +82,11 @@ class Transaction(SQLModel, table=True):
     classified_by: str = "default"               # rule | match | manual | default
     needs_review: bool = False
     dedup_hash: str = Field(index=True, unique=True)
+
+
+class Rule(SQLModel, table=True):
+    """User rule: if the (normalised) description contains `pattern`, set kind/category."""
+    id: int | None = Field(default=None, primary_key=True)
+    pattern: str
+    kind: str | None = None
+    category: str | None = None

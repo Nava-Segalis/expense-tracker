@@ -9,3 +9,5 @@ data/uploads/*
 *.xlsx
 !tests/fixtures/*.csv
 .vscode/
+.DS_Store
+app/.DS_Store
