@@ -1,7 +1,8 @@
 """Generic CSV. Needs a header row; names are case-insensitive and may be English or Hebrew.
   date | description | amount  (signed)   or   debit + credit columns   [+ optional balance]
 Encoding: UTF-8 or Windows-1255. Delimiter: comma, semicolon or tab (auto-detected).
-Dates: YYYY-MM-DD or DD/MM/YYYY. Rows must be in chronological order."""
+Dates: YYYY-MM-DD, DD/MM/YYYY or DD.MM.YYYY. Rows may be oldest-first or newest-first; they are returned oldest-first.
+A separate action column (הפעולה) is joined with the description."""
 import csv
 import io
 import re
@@ -14,6 +15,7 @@ from app.parsers.base import ParsedLine, ParsedSection, ParsedStatement, registe
 ALIASES = {
     "date": ["date", "תאריך", "תאריך פעולה", "תאריך עסקה", "תאריך ערך"],
     "description": ["description", "תיאור", "פעולה", "פרטים", "שם בית העסק", "שם העסק", "תיאור הפעולה"],
+    "action": ["הפעולה"],
     "amount": ["amount", "סכום"],
     "debit": ["debit", "חובה", "חיוב"],
     "credit": ["credit", "זכות", "זיכוי"],
@@ -35,12 +37,12 @@ def _decode(raw: bytes) -> str:
 
 
 def _date(v: str, row: int) -> date:
-    for fmt in ("%Y-%m-%d", "%d/%m/%Y"):
+    for fmt in ("%Y-%m-%d", "%d/%m/%Y", "%d.%m.%Y"):
         try:
             return datetime.strptime(v.strip(), fmt).date()
         except ValueError:
             pass
-    raise ValueError(f"row {row}: unrecognised date {v!r} (use YYYY-MM-DD or DD/MM/YYYY)")
+    raise ValueError(f"row {row}: unrecognised date {v!r} (use YYYY-MM-DD, DD/MM/YYYY or DD.MM.YYYY)")
 
 
 def _num(v: str | None, row: int, col: str) -> Decimal | None:
@@ -51,6 +53,21 @@ def _num(v: str | None, row: int, col: str) -> Decimal | None:
         return Decimal(v)
     except InvalidOperation:
         raise ValueError(f"row {row}: bad number {v!r} in column '{col}'") from None
+
+
+def _breaks(lines: list[ParsedLine]) -> int:
+    """How many rows do not follow from the previous row's running balance."""
+    return sum(1 for a, b in zip(lines, lines[1:])
+               if a.balance_after is not None and b.balance_after is not None
+               and a.balance_after + b.amount != b.balance_after)
+
+
+def _newest_first(lines: list[ParsedLine]) -> bool:
+    if len(lines) < 2:
+        return False
+    if lines[0].date != lines[-1].date:
+        return lines[0].date > lines[-1].date
+    return _breaks(lines[::-1]) < _breaks(lines)  # one day only: the balances decide
 
 
 class GenericCsv:
@@ -75,7 +92,8 @@ class GenericCsv:
                 if _norm(n) in headers:
                     col[key] = headers.index(_norm(n))
                     break
-        missing = [k for k in ("date", "description") if k not in col]
+        missing = [k for k in ("date", "description")
+                   if k not in col and not (k == "description" and "action" in col)]
         if "amount" not in col and not ("debit" in col or "credit" in col):
             missing.append("amount (or debit/credit)")
         if missing:
@@ -98,8 +116,11 @@ class GenericCsv:
                 raise ValueError(f"row {n}: empty amount")
             lines.append(ParsedLine(date=_date(cell(r, "date") or "", n),
                                     amount=amount,
-                                    description=(cell(r, "description") or "").strip(),
+                                    description=" ".join(filter(None, (
+                                        (cell(r, k) or "").strip() for k in ("action", "description")))),
                                     balance_after=_num(cell(r, "balance"), n, "balance")))
+        if _newest_first(lines):
+            lines.reverse()
         return ParsedStatement(None, None, [ParsedSection("main", "ILS", None, lines)])
 
 
