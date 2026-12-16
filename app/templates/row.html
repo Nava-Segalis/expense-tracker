@@ -1,0 +1,15 @@
+<li id="tx{{ t.id }}" {% if t.needs_review %}class="flag"{% endif %}>
+<time>{{ (t.purchase_date or t.date).strftime("%d/%m/%Y") }}</time>
+<bdi class="what">{{ t.description }}</bdi>
+<span class="amount {{ 'in' if t.amount > 0 else 'out' }}">{{ "{:,.2f}".format(t.amount) }} ₪</span>
+<small>{{ names[t.account_id] }}{% if saved %}, saved{% endif %}</small>
+<form hx-post="/ui/transactions/{{ t.id }}" hx-target="#tx{{ t.id }}" hx-swap="outerHTML">
+<input name="category" list="categories" value="{{ t.category or '' }}" placeholder="Category" aria-label="Category">
+<select name="kind" aria-label="Type">
+{% for k, label in [("expense", "Expense"), ("income", "Income"), ("transfer", "Transfer"), ("card_settlement", "Card payment")] %}
+<option value="{{ k }}" {% if t.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+</select>
+<label><input type="checkbox" name="remember" value="true"> Remember</label>
+<button>Save</button>
+</form>
+</li>

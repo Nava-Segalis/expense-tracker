@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expense tracker</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<nav><strong>Expense tracker</strong>
+{% for url, label in [("/", "Upload"), ("/review", "Review"), ("/ledger", "Transactions")] %}
+<a href="{{ url }}" {% if request.url.path == url %}aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}</nav>
+<main>{% block main %}{% endblock %}</main>
+</body></html>

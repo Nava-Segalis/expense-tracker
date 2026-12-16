@@ -7,6 +7,7 @@ data/uploads/*
 *.pdf
 *.png
 *.xlsx
+*.csv
 !tests/fixtures/*.csv
 .vscode/
 .DS_Store

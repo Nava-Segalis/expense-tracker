@@ -1,7 +1,9 @@
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.staticfiles import StaticFiles
 from sqlmodel import Session, SQLModel, select
 
 from app.accounts import AccountError, DuplicateAccount, create_account, delete_account, update_account
@@ -11,14 +13,20 @@ from app.db import get_session, init_db
 from app.ingest import import_statement
 from app.models import Account, Rule, Transaction
 from app.parsers.base import find_parser
+from app.web import router as web_router
 
-app = FastAPI(title="Expense Tracker")
 UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "data/uploads"))
 
 
-@app.on_event("startup")
-def _startup() -> None:
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     init_db()
+    yield
+
+
+app = FastAPI(title="Expense Tracker", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
+app.include_router(web_router)
 
 
 @app.get("/health")

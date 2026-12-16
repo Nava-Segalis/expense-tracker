@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Upload a statement</h1>
+{% if error %}<p class="note bad" role="alert">Nothing was imported. <bdi>{{ error }}</bdi></p>{% endif %}
+{% if result %}
+<div class="note" role="status">
+{% if result.duplicate_statement %}
+<p><bdi>{{ file }}</bdi>: this card statement was already imported, so nothing changed.</p>
+{% else %}
+<p><bdi>{{ file }}</bdi>: added {{ result.inserted }}, already there {{ result.skipped }},
+non-ILS sections ignored {{ result.ignored_sections }}, card payments matched {{ result.linked_settlements }}.</p>
+<p>{{ checks | join(" ") or "The file has no totals or balances, so completeness was not checked." }}</p>
+<a href="/review">Review transactions</a>
+{% endif %}
+</div>
+{% endif %}
+{% if accounts %}
+<form method="post" action="/ui/upload" enctype="multipart/form-data">
+<label>Account <select name="account_id" required>
+<option value="">Choose an account</option>
+{% for a in accounts %}<option value="{{ a.id }}">{{ a.name }} ({{ a.kind }}{% if a.last4 %} {{ a.last4 }}{% endif %})</option>{% endfor %}
+</select></label>
+<label>CSV file <input type="file" name="file" accept=".csv" required></label>
+<button>Import file</button>
+</form>
+{% else %}<p>Add an account first, then upload its statement.</p>{% endif %}
+<h2>Add an account</h2>
+{% if account_error %}<p class="note bad" role="alert">{{ account_error }}</p>{% endif %}
+<form method="post" action="/ui/accounts">
+<label>Name <input name="name" required></label>
+<label>Type <select name="kind"><option value="bank">Bank</option><option value="card">Card</option></select></label>
+<label>Last 4 digits (optional) <input name="last4" inputmode="numeric" pattern="\d{4}" maxlength="4"></label>
+<button>Add account</button>
+</form>
+{% endblock %}
