@@ -66,7 +66,7 @@ def upload(request: Request, account_id: int = Form(...), file: UploadFile = Fil
     path.write_bytes(file.file.read())
     parser = find_parser(path)
     if not parser:
-        return _page(request, s, "upload.html", error="Only CSV files can be imported so far.")
+        return _page(request, s, "upload.html", error="This file's layout was not recognised. CSV and two Isracard PDF layouts are supported.")
     try:
         parsed = parser.parse(path)
         result = import_statement(s, account, parsed, source_file=path.name)

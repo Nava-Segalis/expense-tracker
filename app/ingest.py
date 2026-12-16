@@ -35,6 +35,9 @@ def _validate(account: Account, parsed: ParsedStatement) -> None:
 
 def import_statement(s: Session, account: Account, parsed: ParsedStatement,
                      source_file: str | None = None) -> ImportResult:
+    if account.last4 and parsed.account_hint and account.last4 != parsed.account_hint:
+        raise ValueError(f"this statement is for card {parsed.account_hint}, "
+                         f"not the chosen account ({account.last4})")
     _validate(account, parsed)
     res = ImportResult()
     if account.kind == "card" and parsed.billing_date:
@@ -81,10 +84,13 @@ def import_statement(s: Session, account: Account, parsed: ParsedStatement,
         else:
             k, cat, by = category_for(ln.description, user_rules, sector)
             kind, by, review = k or EXPENSE, by or "default", False
+        no, of = ln.extra.get("installment", (None, None))
         s.add(Transaction(account_id=account.id, statement_id=stmt.id, section_id=sec.id,
                           date=ln.date, purchase_date=ln.purchase_date or ln.date,
                           amount=ln.amount, description=ln.description, kind=kind, category=cat,
-                          classified_by=by, needs_review=review, dedup_hash=h))
+                          classified_by=by, needs_review=review,
+                          installment_no=no, installment_total=of,
+                          original_amount=ln.extra.get("original_amount"), dedup_hash=h))
         res.inserted += 1
     s.commit()
     res.linked_settlements = reconcile(s)
