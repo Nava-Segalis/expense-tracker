@@ -90,7 +90,8 @@ def import_statement(s: Session, account: Account, parsed: ParsedStatement,
                           amount=ln.amount, description=ln.description, kind=kind, category=cat,
                           classified_by=by, needs_review=review,
                           installment_no=no, installment_total=of,
-                          original_amount=ln.extra.get("original_amount"), dedup_hash=h))
+                          original_amount=ln.extra.get("original_amount"),
+                          original_currency=ln.extra.get("original_currency"), dedup_hash=h))
         res.inserted += 1
     s.commit()
     res.linked_settlements = reconcile(s)
