@@ -20,7 +20,7 @@ non-ILS sections ignored {{ result.ignored_sections }}, card payments matched {{
 <option value="">Choose an account</option>
 {% for a in accounts %}<option value="{{ a.id }}">{{ a.name }} ({{ a.kind }}{% if a.last4 %} {{ a.last4 }}{% endif %})</option>{% endfor %}
 </select></label>
-<label>CSV or Isracard PDF <input type="file" name="file" accept=".csv,.pdf" required></label>
+<label>CSV, Isracard PDF or Amex PDF <input type="file" name="file" accept=".csv,.pdf" required></label>
 <button>Import file</button>
 </form>
 {% else %}<p>Add an account first, then upload its statement.</p>{% endif %}
